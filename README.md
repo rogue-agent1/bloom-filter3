@@ -1,11 +1,9 @@
 # bloom-filter3
 
-Counting Bloom filter with delete support.""".
-
-Zero dependencies. Python 3.8+.
+Zero-dependency Python implementation.
 
 ## Usage
 
 ```bash
-python3 bloom_filter3.py --help
+python3 bloom_filter3.py
 ```

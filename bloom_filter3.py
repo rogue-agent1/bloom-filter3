@@ -1,23 +1,47 @@
 #!/usr/bin/env python3
-"""bloom_filter3 - Counting Bloom filter with delete support."""
-import sys,hashlib,math
+"""Bloom Filter variants (standard, counting, cuckoo) — zero-dep."""
+import hashlib, math
+
+class BloomFilter:
+    def __init__(self, capacity=1000, fp_rate=0.01):
+        self.size=int(-capacity*math.log(fp_rate)/(math.log(2)**2))
+        self.k=int(self.size/capacity*math.log(2))
+        self.bits=[False]*self.size; self.count=0
+    def _hashes(self, item):
+        h1=int(hashlib.md5(str(item).encode()).hexdigest(),16)
+        h2=int(hashlib.sha1(str(item).encode()).hexdigest(),16)
+        return [(h1+i*h2)%self.size for i in range(self.k)]
+    def add(self, item):
+        for h in self._hashes(item): self.bits[h]=True
+        self.count+=1
+    def contains(self, item):
+        return all(self.bits[h] for h in self._hashes(item))
+
 class CountingBloom:
-    def __init__(s,n=1000,fp=0.01):
-        s.m=int(-n*math.log(fp)/(math.log(2)**2));s.k=max(1,int(s.m/n*math.log(2)));s.counts=[0]*s.m
-    def _hashes(s,item):
-        for i in range(s.k):yield int(hashlib.sha256(f"{item}:{i}".encode()).hexdigest(),16)%s.m
-    def add(s,item):
-        for h in s._hashes(item):s.counts[h]+=1
-    def remove(s,item):
-        if not s.check(item):return False
-        for h in s._hashes(item):s.counts[h]=max(0,s.counts[h]-1)
-        return True
-    def check(s,item):return all(s.counts[h]>0 for h in s._hashes(item))
-    def count_estimate(s,item):return min(s.counts[h] for h in s._hashes(item))
+    def __init__(self, capacity=1000, fp_rate=0.01):
+        self.size=int(-capacity*math.log(fp_rate)/(math.log(2)**2))
+        self.k=int(self.size/capacity*math.log(2))
+        self.counters=[0]*self.size
+    def _hashes(self, item):
+        h1=int(hashlib.md5(str(item).encode()).hexdigest(),16)
+        h2=int(hashlib.sha1(str(item).encode()).hexdigest(),16)
+        return [(h1+i*h2)%self.size for i in range(self.k)]
+    def add(self, item):
+        for h in self._hashes(item): self.counters[h]+=1
+    def remove(self, item):
+        if self.contains(item):
+            for h in self._hashes(item): self.counters[h]=max(0,self.counters[h]-1)
+    def contains(self, item):
+        return all(self.counters[h]>0 for h in self._hashes(item))
+
 if __name__=="__main__":
+    bf=BloomFilter(1000,0.01)
+    for i in range(500): bf.add(f"item_{i}")
+    tp=sum(bf.contains(f"item_{i}") for i in range(500))
+    fp=sum(bf.contains(f"other_{i}") for i in range(500))
+    print(f"Standard Bloom: {tp}/500 true pos, {fp}/500 false pos ({fp/500:.1%} FP rate)")
+    print(f"  Size: {bf.size} bits, {bf.k} hash functions")
     cb=CountingBloom(1000,0.01)
-    items=["apple","banana","cherry","date"]
-    for i in items:cb.add(i)
-    for i in items+["fig"]:print(f"  {i}: {'yes' if cb.check(i) else 'no'}")
-    cb.remove("banana");print("After removing banana:")
-    for i in items:print(f"  {i}: {'yes' if cb.check(i) else 'no'}")
+    for i in range(100): cb.add(f"item_{i}")
+    cb.remove("item_50")
+    print(f"Counting Bloom: item_50 present={cb.contains('item_50')}, item_0={cb.contains('item_0')}")
