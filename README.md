@@ -1,9 +1,14 @@
 # bloom-filter3
 
-Zero-dependency Python implementation.
+Bloom filter with configurable false positive rate
 
 ## Usage
 
 ```bash
-python3 bloom_filter3.py
+python3 bloom_filter3.py --help
 ```
+
+## Features
+
+- Zero dependencies (Python 3.8+)
+- Single file implementation
